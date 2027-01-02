@@ -1,7 +1,9 @@
 package jdbcfirstclass.projet.view;
 
 import jdbcfirstclass.projet.controller.ProduitController;
+import jdbcfirstclass.projet.controller.CategorieController;
 import jdbcfirstclass.projet.model.Produit;
+import jdbcfirstclass.projet.model.Categorie;
 
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -14,10 +16,12 @@ import javafx.stage.Stage;
 public class StockView {
 
     private ProduitController controller = new ProduitController();
+    private CategorieController categorieController = new CategorieController();
 
     public void afficher(Stage stage) {
 
         Label titre = new Label("Gestion de stock - Produits");
+        Label message = new Label();
 
         // Champs de saisie
 
@@ -33,9 +37,22 @@ public class StockView {
         quantite.setPromptText("Quantite");
         quantite.setMaxWidth(300);
 
-        TextField categorie = new TextField();
-        categorie.setPromptText("ID Categorie");
+        // Liste deroulante des categories
+
+        ComboBox<Categorie> categorie = new ComboBox<>();
+        categorie.setPromptText("Choisir une categorie");
         categorie.setMaxWidth(300);
+        categorie.setPrefWidth(300);
+
+        // Charger les categories depuis MySQL
+
+        try {
+            categorie.getItems().setAll(
+                    categorieController.afficher()
+            );
+        } catch (Exception ex) {
+            message.setText("Erreur : " + ex.getMessage());
+        }
 
         // Boutons
 
@@ -46,8 +63,6 @@ public class StockView {
 
         Button categories = new Button("Gerer les categories");
         Button deconnexion = new Button("Deconnexion");
-
-        Label message = new Label();
 
         // Tableau
 
@@ -108,12 +123,17 @@ public class StockView {
 
             try {
 
+                if (categorie.getValue() == null) {
+                    message.setText("Choisissez une categorie !");
+                    return;
+                }
+
                 Produit p = new Produit(
                         0,
                         nom.getText(),
                         Double.parseDouble(prix.getText()),
                         Integer.parseInt(quantite.getText()),
-                        Integer.parseInt(categorie.getText())
+                        categorie.getValue().getId()
                 );
 
                 controller.ajouter(p);
@@ -125,10 +145,9 @@ public class StockView {
                 nom.clear();
                 prix.clear();
                 quantite.clear();
-                categorie.clear();
+                categorie.getSelectionModel().clearSelection();
 
             } catch (Exception ex) {
-
                 message.setText("Erreur : " + ex.getMessage());
             }
         });
@@ -144,7 +163,6 @@ public class StockView {
                 message.setText("Produits affiches");
 
             } catch (Exception ex) {
-
                 message.setText("Erreur : " + ex.getMessage());
             }
         });
@@ -161,7 +179,18 @@ public class StockView {
                 nom.setText(p.getNom());
                 prix.setText(String.valueOf(p.getPrix()));
                 quantite.setText(String.valueOf(p.getQuantite()));
-                categorie.setText(String.valueOf(p.getCategorieId()));
+
+                // Selectionner automatiquement sa categorie
+
+                categorie.getSelectionModel().clearSelection();
+
+                for (Categorie c : categorie.getItems()) {
+
+                    if (c.getId() == p.getCategorieId()) {
+                        categorie.setValue(c);
+                        break;
+                    }
+                }
             }
         });
 
@@ -175,8 +204,12 @@ public class StockView {
                         .getSelectedItem();
 
                 if (selection == null) {
-
                     message.setText("Selectionnez un produit");
+                    return;
+                }
+
+                if (categorie.getValue() == null) {
+                    message.setText("Choisissez une categorie !");
                     return;
                 }
 
@@ -185,7 +218,7 @@ public class StockView {
                         nom.getText(),
                         Double.parseDouble(prix.getText()),
                         Integer.parseInt(quantite.getText()),
-                        Integer.parseInt(categorie.getText())
+                        categorie.getValue().getId()
                 );
 
                 controller.modifier(p);
@@ -195,7 +228,6 @@ public class StockView {
                 message.setText("Produit modifie avec succes");
 
             } catch (Exception ex) {
-
                 message.setText("Erreur : " + ex.getMessage());
             }
         });
@@ -210,7 +242,6 @@ public class StockView {
                         .getSelectedItem();
 
                 if (selection == null) {
-
                     message.setText("Selectionnez un produit");
                     return;
                 }
@@ -224,10 +255,9 @@ public class StockView {
                 nom.clear();
                 prix.clear();
                 quantite.clear();
-                categorie.clear();
+                categorie.getSelectionModel().clearSelection();
 
             } catch (Exception ex) {
-
                 message.setText("Erreur : " + ex.getMessage());
             }
         });
@@ -235,14 +265,12 @@ public class StockView {
         // Navigation vers les categories
 
         categories.setOnAction(e -> {
-
             new CategorieView().afficher(stage);
         });
 
         // Deconnexion
 
         deconnexion.setOnAction(e -> {
-
             new LoginView().afficher(stage);
         });
 
