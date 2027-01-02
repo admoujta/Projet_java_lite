@@ -4,38 +4,61 @@ import jdbcfirstclass.projet.dao.ProduitDAO;
 import jdbcfirstclass.projet.model.Produit;
 
 import java.sql.SQLException;
+import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.List;
 
 public class ProduitService {
 
     private ProduitDAO dao = new ProduitDAO();
 
-    // Ajouter un produit
+    // CREATE : Ajouter un produit
 
     public void ajouter(Produit p) throws SQLException {
 
         verifier(p);
 
-        dao.ajouter(p);
+        try {
+            dao.ajouter(p);
+
+        } catch (SQLIntegrityConstraintViolationException e) {
+
+            if (e.getErrorCode() == 1062) {
+                throw new IllegalArgumentException(
+                        "Ce produit existe deja dans cette categorie !");
+            }
+
+            throw e;
+        }
     }
 
-    // Afficher les produits
+    // READ : Afficher les produits
 
     public List<Produit> afficher() throws SQLException {
 
         return dao.afficher();
     }
 
-    // Modifier un produit
+    // UPDATE : Modifier un produit
 
     public void modifier(Produit p) throws SQLException {
 
         verifier(p);
 
-        dao.modifier(p);
+        try {
+            dao.modifier(p);
+
+        } catch (SQLIntegrityConstraintViolationException e) {
+
+            if (e.getErrorCode() == 1062) {
+                throw new IllegalArgumentException(
+                        "Ce produit existe deja dans cette categorie !");
+            }
+
+            throw e;
+        }
     }
 
-    // Supprimer un produit
+    // DELETE : Supprimer un produit
 
     public void supprimer(int id) throws SQLException {
 
@@ -46,20 +69,31 @@ public class ProduitService {
 
     private void verifier(Produit p) {
 
-        if (p.getNom() == null || p.getNom().trim().isEmpty()) {
-            throw new IllegalArgumentException("Nom obligatoire");
+        if (p.getNom() == null ||
+                p.getNom().trim().isEmpty()) {
+
+            throw new IllegalArgumentException(
+                    "Nom obligatoire");
         }
 
-        if (p.getPrix() <= 0) {
-            throw new IllegalArgumentException("Prix invalide");
+        if (!Double.isFinite(p.getPrix()) || p.getPrix() <= 0) {
+
+            throw new IllegalArgumentException(
+                    "Prix invalide");
         }
 
         if (p.getQuantite() < 0) {
-            throw new IllegalArgumentException("Quantite invalide");
+
+            throw new IllegalArgumentException(
+                    "Quantite invalide");
         }
 
         if (p.getCategorieId() <= 0) {
-            throw new IllegalArgumentException("Categorie invalide");
+
+            throw new IllegalArgumentException(
+                    "Categorie obligatoire");
         }
+
+        p.setNom(p.getNom().trim());
     }
 }
